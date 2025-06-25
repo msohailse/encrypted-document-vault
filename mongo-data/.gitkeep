@@ -1,0 +1,2 @@
+# This file ensures the mongo-data folder is tracked by git
+# The actual MongoDB data files are ignored via .gitignore 

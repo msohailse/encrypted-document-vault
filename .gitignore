@@ -1,0 +1,4 @@
+# Remove the mongo-data/ line to allow tracking
+# Ignore MongoDB data contents but keep the folder
+mongo-data/*
+!mongo-data/.gitkeep
