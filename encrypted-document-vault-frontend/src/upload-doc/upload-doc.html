@@ -1,0 +1,89 @@
+<div class="container mt-5" style="max-width: 600px;">
+  <h2 class="fw-bold">Upload Document</h2>
+  <p>Upload a document to your records. The file will be encrypted and we can't access its contents.</p>
+  <div class="toast-container position-fixed top-0 end-0 p-3" style="z-index: 1100">
+    <div
+      class="toast align-items-center text-bg-info border-0"
+      role="alert"
+      aria-live="assertive"
+      aria-atomic="true"
+      [class.show]="showToast"
+      [class.hide]="!showToast"
+      style="transition: opacity 0.5s;"
+    >
+      <div class="d-flex">
+        <div class="toast-body">
+          {{ message }}
+        </div>
+        <button type="button" class="btn-close btn-close-white me-2 m-auto" (click)="showToast = false"></button>
+      </div>
+    </div>
+  </div>
+  <form (ngSubmit)="onSubmit()" #uploadForm="ngForm">
+    <div class="mb-4">
+      <div class="border border-2 rounded-3 p-4 text-center position-relative"
+           [ngClass]="{'border-primary bg-light': fileName}"
+           style="border-style: dashed; cursor: pointer;">
+        <div class="mb-2">
+          <svg width="40" height="40" fill="none">
+            <path d="M20 30V10M20 10l-7 7M20 10l7 7" stroke="#888" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            <rect x="5" y="30" width="30" height="2" rx="1" fill="#888"/>
+          </svg>
+        </div>
+        <span class="text-secondary">Drag and drop file here, or click to browse</span>
+        <input type="file" class="form-control position-absolute top-0 start-0 w-100 h-100 opacity-0" style="cursor:pointer;"
+               accept=".jpg,.jpeg,.png,.gif,.webp,.pdf"
+               (change)="onFileChange($event)" [disabled]="fileName" />
+        <span></span>
+      </div>
+      <div *ngIf="fileName" class="mt-2 text-primary fw-semibold">
+        Selected file: {{ fileName }}
+      </div>
+      <!-- Image Preview -->
+      <div *ngIf="previewUrl" class="mt-3 text-center">
+        <img [src]="previewUrl" class="img-fluid rounded" style="max-height: 200px;" alt="File preview">
+      </div>
+    </div>
+    <div class="mb-3">
+      <label class="form-label fw-semibold">Name</label>
+      <input type="text" class="form-control" [(ngModel)]="form.name" name="name" />
+    </div>
+    <div class="mb-3">
+      <label class="form-label fw-semibold">Description</label>
+      <input type="text" class="form-control" [(ngModel)]="form.description" name="description" />
+    </div>
+    <div class="row mb-3">
+      <div class="col">
+        <label class="form-label fw-semibold">Document Type</label>
+        <select class="form-select" [(ngModel)]="form.type" name="type">
+          <option selected disabled value="">Select type</option>
+          <option>Passport</option>
+          <option>ID Card</option>
+          <option>License</option>
+          <option>Other</option>
+        </select>
+      </div>
+      <div class="col">
+        <label class="form-label fw-semibold">Document Number</label>
+        <input type="text" class="form-control" [(ngModel)]="form.number" name="number" />
+      </div>
+    </div>
+    <div class="row mb-4">
+      <div class="col">
+        <label class="form-label fw-semibold">Issue Date</label>
+        <div class="input-group">
+          <input type="date" class="form-control" [(ngModel)]="form.issueDate" name="issueDate" />
+          <span class="input-group-text"><i class="bi bi-calendar"></i></span>
+        </div>
+      </div>
+      <div class="col">
+        <label class="form-label fw-semibold">Expiry Date</label>
+        <div class="input-group">
+          <input type="date" class="form-control" [(ngModel)]="form.expiryDate" name="expiryDate" />
+          <span class="input-group-text"><i class="bi bi-calendar"></i></span>
+        </div>
+      </div>
+    </div>
+    <button type="submit" class="btn btn-primary w-100" style="background: linear-gradient(90deg, #3b82f6 0%, #6366f1 100%);">Upload</button>
+  </form>
+</div>

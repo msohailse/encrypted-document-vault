@@ -1,0 +1,180 @@
+<div class="container-fluid mt-5">
+  <div class="row">
+    <div class="col-12">
+      <div class="card">
+        <div class="card-header">
+          <h2 class="fw-bold mb-0">My Shared Links</h2>
+          <p class="text-muted mb-0">Manage and monitor your shared document links</p>
+        </div>
+        <div class="card-body">
+          <div *ngIf="loading" class="text-center my-5">
+            <div class="spinner-border" role="status"></div>
+            <div>Loading shared links...</div>
+          </div>
+
+          <div *ngIf="error" class="alert alert-danger">{{ error }}</div>
+
+          <div *ngIf="!loading && !error">
+            <div *ngIf="sharedLinks.length === 0" class="text-center my-5">
+              <i class="bi bi-link-45deg" style="font-size: 3rem; color: #6c757d;"></i>
+              <h4 class="mt-3">No Shared Links</h4>
+              <p class="text-muted">You haven't shared any documents yet.</p>
+              <a routerLink="/share-doc" class="btn btn-primary">
+                <i class="bi bi-plus"></i> Create Share Link
+              </a>
+            </div>
+
+            <div *ngIf="sharedLinks.length > 0" class="table-responsive">
+              <table class="table table-hover">
+                <thead>
+                  <tr>
+                    <th>Files</th>
+                    <th>Share Link</th>
+                    <th>Created</th>
+                    <th>Expiry Time</th>
+                    <th>Status</th>
+                    <th>Visitors</th>
+                    <th>Currently Viewing</th>
+                    <th>Last Visit</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr *ngFor="let link of sharedLinks">
+                    <td>
+                      <div *ngIf="link.files && link.files.length > 0">
+                        <div *ngFor="let file of link.files" class="small mb-1 d-flex align-items-center">
+                          <i class="bi bi-file-earmark me-1"></i>
+                          <span class="flex-grow-1">{{ file.name }}</span>
+                          <button class="btn btn-sm btn-outline-primary ms-2" 
+                                  (click)="viewFile(file._id)"
+                                  title="View file">
+                            <i class="bi bi-eye"></i>
+                          </button>
+                        </div>
+                      </div>
+                      <div *ngIf="!link.files || link.files.length === 0" class="text-muted small">
+                        No files
+                      </div>
+                    </td>
+                    <td>
+                      <div class="d-flex align-items-center">
+                        <input type="text" 
+                               class="form-control form-control-sm me-2" 
+                               [value]="getShareUrl(link._id)" 
+                               readonly 
+                               style="font-size: 0.8rem;">
+                        <button class="btn btn-sm btn-outline-secondary" 
+                                (click)="copyShareUrl(link._id)"
+                                title="Copy link">
+                          <i class="bi bi-clipboard"></i>
+                        </button>
+                      </div>
+                    </td>
+                    <td>
+                      <div class="small">
+                        {{ link.createdAt | date:'short' }}
+                      </div>
+                    </td>
+                    <td>
+                      <div class="small">
+                        {{ link.expiryTimeInMin }} minutes
+                      </div>
+                    </td>
+                    <td>
+                      <span *ngIf="link.isExpired" class="badge bg-danger">Expired</span>
+                      <span *ngIf="!link.isExpired" class="badge bg-success">Active</span>
+                    </td>
+                    <td>
+                      <div class="text-center">
+                        <div class="fw-bold">{{ getVisitorCount(link) }}</div>
+                        <div class="small text-muted">visitors</div>
+                      </div>
+                    </td>
+                    <td>
+                      <div class="text-center">
+                        <div class="fw-bold text-primary">{{ getCurrentlyViewingCount(link._id) }}</div>
+                        <div class="small text-muted">viewing now</div>
+                      </div>
+                    </td>
+                    <td>
+                      <div *ngIf="getLastVisit(link)" class="small">
+                        {{ getLastVisit(link) | date:'short' }}
+                      </div>
+                      <div *ngIf="!getLastVisit(link)" class="text-muted small">
+                        No visits
+                      </div>
+                    </td>
+                    <td>
+                      <div class="btn-group" role="group">
+                        <button *ngIf="!link.isExpired" 
+                                class="btn btn-sm btn-outline-danger" 
+                                (click)="expireLink(link._id)"
+                                [disabled]="expiringLinkId === link._id"
+                                title="Expire link">
+                          <span *ngIf="expiringLinkId === link._id" class="spinner-border spinner-border-sm me-1"></span>
+                          <i *ngIf="expiringLinkId !== link._id" class="bi bi-x-circle"></i>
+                          <span *ngIf="expiringLinkId === link._id">Expiring...</span>
+                        </button>
+                        <button class="btn btn-sm btn-outline-warning" 
+                                (click)="deleteShare(link._id)"
+                                title="Delete share link">
+                          <i class="bi bi-trash"></i>
+                        </button>
+                        <button class="btn btn-sm btn-outline-info" 
+                                (click)="viewVisitors(link)"
+                                title="View visitors">
+                          <i class="bi bi-people"></i>
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Visitors Modal -->
+<div *ngIf="selectedLink" class="modal fade show d-block" tabindex="-1" style="background: rgba(0,0,0,0.5);">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Visitor Details</h5>
+        <button type="button" class="btn-close" (click)="closeVisitorsModal()"></button>
+      </div>
+      <div class="modal-body">
+        <div *ngIf="selectedLink.visited && selectedLink.visited.length > 0">
+          <table class="table table-sm">
+            <thead>
+              <tr>
+                <th>IP Address</th>
+                <th>Fingerprint</th>
+                <th>Visited At</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let visitor of selectedLink.visited">
+                <td>{{ visitor.ip }}</td>
+                <td>
+                  <code class="small">{{ visitor.fingerprint }}</code>
+                </td>
+                <td>{{ visitor.visitedAt | date:'medium' }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div *ngIf="!selectedLink.visited || selectedLink.visited.length === 0" class="text-center">
+          <p class="text-muted">No visitors yet.</p>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" (click)="closeVisitorsModal()">Close</button>
+      </div>
+    </div>
+  </div>
+</div>

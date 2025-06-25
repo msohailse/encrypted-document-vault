@@ -1,0 +1,15 @@
+a.nav-link {
+  cursor: pointer;
+  color: var(--bs-nav-link-color, #0d6efd);
+  text-decoration: none;
+}
+a.nav-link.active, a.nav-link.router-link-active {
+  color: var(--bs-nav-link-hover-color, #0a58ca);
+  text-decoration: underline;
+}
+
+
+.nav-link.active {
+  font-weight: bold;
+  color: #007bff;
+}

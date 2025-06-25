@@ -1,0 +1,70 @@
+<div class="container-fluid mt-3">
+  <div *ngIf="loading" class="text-center my-5">
+    <div class="spinner-border" role="status"></div>
+    <div>Loading documents...</div>
+  </div>
+
+  <div *ngIf="error" class="alert alert-danger">{{ error }}</div>
+
+  <div *ngIf="shareData && !loading">
+    <div class="mb-4 text-center">
+      <h5>Shared Documents</h5>
+      <div *ngIf="shareData?.share?.UpdatedAt">
+        Shared on: {{ shareData?.share?.UpdatedAt | date:'medium' }}
+      </div>
+      <div *ngIf="shareData?.share?.watermark" class="text-muted">
+        Watermark: {{ shareData?.share?.watermark }}
+      </div>
+    </div>
+
+    <div class="inspect-warning-overlay">
+      <i class="bi bi-shield-lock-fill"></i>
+      Protected content: Inspection and screenshots are discouraged. Watermark applied.
+    </div>
+
+    <div class="row justify-content-center">
+      <div class="col-12 col-lg-10" *ngFor="let file of shareData?.decrypted_files; let i = index">
+        <div class="document-viewer mb-5 position-relative">
+          <h4 class="mb-3 text-center">{{ file.name }}</h4>
+          <ng-container *ngIf="displayPreviewUrl(file.content, file.name) as previewUrl">
+            <div class="preview-wrapper">
+              <div class="watermark-overlay" *ngIf="shareData?.share?.watermark">
+                {{ shareData.share.watermark }}
+              </div>
+              <img *ngIf="isImage(file.name)"
+                   [src]="previewUrl"
+                   class="img-fluid rounded shadow-sm mx-auto d-block"
+                   (error)="onImageError($event)"
+                   alt="Preview">
+              <div *ngIf="file.name.toLowerCase().endsWith('.pdf')" class="pdf-container">
+                <div class="text-center p-4 border rounded">
+                  <i class="bi bi-file-earmark-pdf" style="font-size: 3rem; color: #dc3545;"></i>
+                  <h5 class="mt-3">PDF Document</h5>
+                  <p class="text-muted">Click the button below to download and view the PDF file.</p>
+                  <button class="btn btn-primary" (click)="downloadPdf(file.content, file.name)">
+                    <i class="bi bi-download"></i> Download PDF
+                  </button>
+                </div>
+              </div>
+            </div>
+          </ng-container>
+
+          <div *ngIf="!displayPreviewUrl(file.content, file.name)" class="text-muted text-center p-5 border rounded">
+            <i class="bi bi-file-earmark-lock" style="font-size: 3rem;"></i>
+            <p class="mt-2">Document preview not available for this file type.</p>
+            <div class="mt-3">
+              <p class="small text-muted">File Info:</p>
+              <p class="small">File: {{ file.name }}</p>
+              <p class="small">Content length: {{ file.content?.length || 0 }}</p>
+              <p class="small">File type: {{ file.name.split('.').pop()?.toLowerCase() }}</p>
+            </div>
+            <button *ngIf="file.content" class="btn btn-primary mt-2" (click)="downloadPdf(file.content, file.name)">
+              <i class="bi bi-download"></i> Download File
+            </button>
+          </div>
+        </div>
+        <hr *ngIf="i < shareData.decrypted_files.length - 1">
+      </div>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,26 @@
+<nav *ngIf="isLoggedIn()" class="navbar navbar-expand-lg navbar-light bg-white shadow-sm mb-4">
+  <div class="container-fluid">
+    <a class="navbar-brand fw-bold">DocVault</a>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarContent">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+    <div class="collapse navbar-collapse" id="navbarContent">
+      <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+        <li class="nav-item">
+          <a class="nav-link" routerLink="/share-doc" routerLinkActive="active">Share Doc</a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link" routerLink="/upload-doc" routerLinkActive="active">Upload Doc</a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link" routerLink="/shared-links" routerLinkActive="active">My Links</a>
+        </li>
+      </ul>
+      <button class="btn btn-outline-danger d-flex align-items-center gap-2" (click)="logout()">
+        <i class="bi bi-box-arrow-right"></i>
+        Logout
+      </button>
+    </div>
+  </div>
+</nav>
+<router-outlet></router-outlet>

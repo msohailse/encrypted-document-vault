@@ -1,0 +1,148 @@
+<div class="container-fluid mt-5">
+  <div class="row justify-content-center">
+    <div class="col-md-8 mb-4">
+      <div class="card p-4">
+        <h2 class="fw-bold mb-4">Dashboard</h2>
+        <div *ngIf="showShare" class="alert alert-warning alert-dismissible fade show mb-3" role="alert">
+          <i class="bi bi-exclamation-triangle me-2"></i>
+          <strong>Share Mode Active:</strong> You cannot select more files while creating a share link. 
+          <button type="button" class="btn-close" (click)="closeShare()" aria-label="Close"></button>
+        </div>
+        <table class="table align-middle mb-4">
+          <thead>
+            <tr>
+              <th style="width: 50%;">File Name</th>
+              <th style="width: 25%;">Uploaded</th>
+              <th style="width: 15%;">Verified</th>
+              <th style="width: 10%;">Actions</th>
+            </tr>
+          </thead>
+          <tbody *ngIf="allFiles && allFiles.length > 0; else noFile">
+            <tr *ngFor="let file of allFiles" class="clickable-row py-6">
+              <td class="py-4">
+                <input type="checkbox"
+                       class="form-check-input me-2"
+                       [checked]="isSelected(file)"
+                       [disabled]="showShare"
+                       (change)="onCheckboxChange($event, file)" />
+                <span style="display: inline-block; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; white-space: nowrap;">
+                  {{ getBaseName(file.name, 25) }}
+                </span>
+                <span *ngIf="getExtension(file.name)" style="vertical-align: bottom;">{{ getExtension(file.name) }}</span>
+              </td>
+              <td class="py-4">{{ file.createdAt | date:'short' }}</td>
+              <td class="py-2">
+                <span *ngIf="file.verified" class="text-success fw-bold">&#10003;</span>
+                <span *ngIf="!file.verified" class="text-danger fw-bold">&#10007;</span>
+              </td>
+              <td class="py-2">
+                <div class="btn-group" role="group">
+                  <button 
+                    class="btn btn-sm btn-outline-primary me-1" 
+                    (click)="viewFile(file.id, file.name)"
+                    title="View file">
+                    <i class="bi bi-eye"></i>
+                  </button>
+                  <button 
+                    class="btn btn-sm btn-outline-danger" 
+                    (click)="deleteFile(file.id, file.name)"
+                    [disabled]="deletingFileId === file.id"
+                    title="Delete file">
+                    <span *ngIf="deletingFileId === file.id" class="spinner-border spinner-border-sm me-1" role="status"></span>
+                    <i *ngIf="deletingFileId !== file.id" class="bi bi-trash"></i>
+                    <span *ngIf="deletingFileId === file.id">Deleting...</span>
+                  </button>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+          <ng-template #noFile>
+            <tbody>
+              <tr>
+                <td colspan="4" class="text-center">No Files Found</td>
+              </tr>
+            </tbody>
+          </ng-template>
+        </table>
+        <div class="d-flex gap-3">
+          <button class="btn btn-outline-primary" (click)="goToUpload()">+ Upload New Doc</button>
+          <button class="btn btn-outline-secondary" [disabled]="!selectedFiles.length" (click)="openShare()">
+            <i class="bi bi-link-45deg"></i> Share
+          </button>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-4 mb-4" *ngIf="showShare">
+      <div class="card p-4">
+        <h2 class="fw-bold mb-4">Share Doc</h2>
+        <div *ngIf="loading" class="text-center my-4">
+          <div class="spinner-border" role="status"></div>
+          <div>Creating link...</div>
+        </div>
+        <form *ngIf="!loading">
+          <div class="mb-3">
+            <div class="fw-semibold mb-2">1. Selected Docs</div>
+            <div *ngIf="selectedFiles.length === 0" class="text-muted small">
+              No files selected. Please go back and select files to share.
+            </div>
+            <div *ngFor="let file of selectedFiles">
+              <input type="checkbox" checked disabled class="form-check-input me-2" />
+              {{ file.name }}
+            </div>
+            <div *ngIf="selectedFiles.length > 0" class="mt-2">
+              <small class="text-muted">
+                To change selection, click "Cancel" and reselect files.
+              </small>
+            </div>
+          </div>
+          <div class="mb-3">
+            <div class="fw-semibold mb-2">2. Set Watermark</div>
+            <input type="text" class="form-control" placeholder="Private: Do Not Share" [(ngModel)]="watermark" name="watermark" />
+          </div>
+          <div class="mb-3">
+            <div class="fw-semibold mb-2">3. Configure Link</div>
+            <div class="form-check mb-2">
+              <input type="checkbox" class="form-check-input" id="oneTimeView" checked />
+              <label class="form-check-label" for="oneTimeView">One-time view</label>
+            </div>
+            <div class="input-group">
+              <span class="input-group-text">Expires in (minutes)</span>
+              <input type="number" class="form-control" min="1" [(ngModel)]="expiryMinutes" name="expiryMinutes" />
+            </div>
+          </div>
+          <button class="btn btn-primary w-100 mt-3" type="button" (click)="createShareLink()">Create Link</button>
+          <button class="btn btn-link w-100 mt-2" type="button" (click)="closeShare()">Cancel</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Share Link Popup -->
+<div *ngIf="showSharePopup" class="modal fade show d-block" tabindex="-1" style="background: rgba(0,0,0,0.5);">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Share Link</h5>
+        <button type="button" class="btn-close" (click)="closeSharePopup()"></button>
+      </div>
+      <div class="modal-body text-center">
+        <div class="mb-3 input-group">
+          <input type="text" class="form-control text-center" [value]="shareLink" readonly #shareLinkInput>
+          <button class="btn btn-outline-secondary" type="button" (click)="copyShareLink(shareLinkInput)">Copy</button>
+        </div>
+        <div class="d-flex gap-2">
+          <a class="btn btn-success flex-fill" [href]="getWhatsappLink()" target="_blank">
+            <i class="bi bi-whatsapp"></i> WhatsApp
+          </a>
+          <a class="btn btn-primary flex-fill" [href]="getEmailLink()" target="_blank">
+            <i class="bi bi-envelope"></i> Email
+          </a>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary w-100" (click)="closeSharePopup()">Close</button>
+      </div>
+    </div>
+  </div>
+</div>
