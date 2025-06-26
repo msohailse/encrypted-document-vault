@@ -22,6 +22,7 @@ export class App implements OnInit {
   ngOnInit() {
     // Check login status on component initialization
     this.socketService.connectAndListenToSocket();
+    console.log(this.isLoggedIn(), 'isLoggedIn')
   }
 
   isLoggedIn() {

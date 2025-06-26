@@ -159,6 +159,7 @@ export class ShareDoc implements OnInit {
       }
     }).add(() => {
       this.loading = false;
+      this.cdr.detectChanges();
     });
   }
 

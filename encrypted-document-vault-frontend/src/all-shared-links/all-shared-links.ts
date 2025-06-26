@@ -228,10 +228,56 @@ export class AllSharedLinks implements OnInit, OnDestroy {
       console.warn('Cannot copy: Link ID is undefined');
       return;
     }
+    
     const url = this.getShareUrl(linkId);
-    navigator.clipboard.writeText(url).then(() => {
-      console.log('Share URL copied to clipboard');
-    });
+    
+    // Check if navigator.clipboard is available
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(url).then(() => {
+        console.log('Share URL copied to clipboard');
+      }).catch((error) => {
+        console.warn('Clipboard API failed, using fallback method:', error);
+        this.fallbackCopyToClipboard(url);
+      });
+    } else {
+      // Fallback for browsers that don't support Clipboard API
+      this.fallbackCopyToClipboard(url);
+    }
+  }
+
+  private fallbackCopyToClipboard(text: string) {
+    // Create a temporary textarea element
+    const textArea = document.createElement('textarea');
+    textArea.value = text;
+    textArea.style.position = 'fixed';
+    textArea.style.left = '-999999px';
+    textArea.style.top = '-999999px';
+    document.body.appendChild(textArea);
+    
+    // Select and copy the text
+    textArea.focus();
+    textArea.select();
+    
+    try {
+      const successful = document.execCommand('copy');
+      if (successful) {
+        console.log('Share URL copied to clipboard (fallback method)');
+      } else {
+        console.warn('Fallback copy method failed');
+        this.showCopyError();
+      }
+    } catch (err) {
+      console.error('Fallback copy method failed:', err);
+      this.showCopyError();
+    }
+    
+    // Clean up
+    document.body.removeChild(textArea);
+  }
+
+  private showCopyError() {
+    // You can add a toast notification or alert here
+    alert('Failed to copy URL to clipboard. Please copy it manually.');
   }
 
   getVisitorCount(link: SharedLink): number {
