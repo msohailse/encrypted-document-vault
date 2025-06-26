@@ -54,6 +54,7 @@ export class SocketService {
         const msg = JSON.parse(event.data);
         const eventName = msg.name || msg.event;
         const eventData = msg.data || msg;
+        console.log('Received message:', eventName, eventData);
         this.socketEmitter.emit(eventName, eventData);
       } catch {
         console.warn('Failed to parse WS message:', event.data);

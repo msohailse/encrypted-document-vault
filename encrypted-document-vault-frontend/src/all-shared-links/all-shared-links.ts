@@ -4,12 +4,7 @@ import { ChangeDetectorRef, Component, OnDestroy, OnInit } from '@angular/core';
 import { CookiesService } from '../core/cookies.service';
 import { environment } from '../environments/environment';
 import { SocketService } from './../socket-service';
-
-interface Visitor {
-  ip: string;
-  fingerprint: string;
-  visitedAt: string;
-}
+import { UserService, Visitor } from '../core/user.service';
 
 interface File {
   _id: string;
@@ -54,33 +49,56 @@ export class AllSharedLinks implements OnInit, OnDestroy {
 
   // Bound handlers
   private handleLinkExpiredBound = this.handleLinkExpired.bind(this);
-  private handleAddingEyeBound = this.handleAddingEye.bind(this);
   private handleShareDeletedBound = this.handleShareDeleted.bind(this);
-  private handleRemovingEyeBound = this.handleRemovingEye.bind(this);
 
   constructor(
     private http: HttpClient,
     private cookiesService: CookiesService,
     private cdr: ChangeDetectorRef,
-    private socketService: SocketService
-  ) {}
+    private socketService: SocketService,
+    private userService: UserService
+  ) {
+
+  }
 
   ngOnInit() {
     this.socketService.socketEmitter.on('link-expired', this.handleLinkExpiredBound);
-    this.socketService.socketEmitter.on('add-eye', this.handleAddingEyeBound);
     this.socketService.socketEmitter.on('share-deleted', this.handleShareDeletedBound);
-    this.socketService.socketEmitter.on('remove-eye', this.handleRemovingEyeBound);
     this.socketService.sendMessage('register', {
       userId: this.cookiesService.getCookie('userId')
+    });
+    // Subscribe to the user service for currently viewing updates
+    this.userService.currentlyViewing$.subscribe(data => {
+      this.currentlyViewing = data;
+      
+      // Update visited data in shared links
+      Object.keys(data).forEach(shareId => {
+        const visitors = data[shareId];
+        const sharedLink = this.sharedLinks.find(link => link._id?.toString() === shareId);
+        if (sharedLink) {
+          if (!sharedLink.visited) {
+            sharedLink.visited = [];
+          }
+          
+          // Add new visitors to the visited array
+          visitors.forEach(visitor => {
+            const existingVisited = sharedLink.visited?.find(
+              v => v.ip === visitor.ip && v.fingerprint === visitor.fingerprint
+            );
+            if (!existingVisited) {
+              sharedLink.visited?.push(visitor);
+            }
+          });
+        }
+      });
+      this.cdr.detectChanges();
     });
     this.loadSharedLinks();
   }
 
   ngOnDestroy() {
     this.socketService.socketEmitter.off('link-expired', this.handleLinkExpiredBound);
-    this.socketService.socketEmitter.off('add-eye', this.handleAddingEyeBound);
     this.socketService.socketEmitter.off('share-deleted', this.handleShareDeletedBound);
-    this.socketService.socketEmitter.off('remove-eye', this.handleRemovingEyeBound);
   }
 
   expireLink(linkId: string) {
@@ -138,65 +156,10 @@ export class AllSharedLinks implements OnInit, OnDestroy {
     this.expiringLinkId = null;
   }
 
-  handleAddingEye(data: { allowed: boolean; fingerprint: string; shareId: string; ip: string; hasVisited: boolean }) {
-    console.log('add-eye event received:', data);
-    if (data.allowed) {
-      // Add to currently viewing
-      if (!this.currentlyViewing[data.shareId]) {
-        this.currentlyViewing[data.shareId] = [];
-      }
-
-      const visitor: Visitor = {
-        ip: data.ip,
-        fingerprint: data.fingerprint,
-        visitedAt: new Date().toISOString()
-      };
-      
-      // Check if visitor already exists in currently viewing
-      const existingVisitor = this.currentlyViewing[data.shareId].find(
-        v => v.ip === data.ip && v.fingerprint === data.fingerprint
-      );
-
-      if (!existingVisitor) {
-        this.currentlyViewing[data.shareId].push(visitor);
-      }
-
-      // Add to visited array of the shared link
-      const sharedLink = this.sharedLinks.find(link => link?._id?.toString() === data?.shareId?.toString());
-      if (sharedLink) {
-        if (!sharedLink.visited) {
-          sharedLink.visited = [];
-        }
-        
-        // Check if visitor already exists in visited array
-        const existingVisited = sharedLink.visited.find(
-          v => v.ip === data.ip && v.fingerprint === data.fingerprint
-        );
-        
-        if (!existingVisited) {
-          sharedLink.visited.push(visitor);
-        }
-      }
-      
-      this.cdr.detectChanges();
-    }
-  }
-  
-  handleRemovingEye(data: { shareId: string; fingerprint: string, ip: string }) {
-    console.log('remove-eye event received:', data);
-    if (this.currentlyViewing[data.shareId]) {
-      const index = this.currentlyViewing[data.shareId].findIndex(v => !(v.fingerprint === data.fingerprint && v.ip === data.ip));
-      if (index > -1) {
-        this.currentlyViewing[data.shareId].splice(index, 1);
-      }
-      this.cdr.detectChanges();
-    }
-  }
-
   handleShareDeleted(data: { shareId: string; message: string }) {
     if (data.shareId) {
       this.sharedLinks = this.sharedLinks.filter(link => link._id?.toString() !== data.shareId?.toString());
-      delete this.currentlyViewing[data.shareId];
+      this.userService.clearShareData(data.shareId);
       this.cdr.detectChanges();
     }
   }
@@ -285,7 +248,7 @@ export class AllSharedLinks implements OnInit, OnDestroy {
   }
 
   getCurrentlyViewingCount(linkId: string): number {
-    return this.currentlyViewing[linkId] ? this.currentlyViewing[linkId].length : 0;
+    return this.userService.getCurrentlyViewingCount(linkId);
   }
 
   getLastVisit(link: SharedLink): string | null {
