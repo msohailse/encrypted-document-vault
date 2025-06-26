@@ -169,7 +169,17 @@ export class AllSharedLinks implements OnInit, OnDestroy {
     this.http.get<SharedLink[]>(`${environment.apiBaseUrl}/share/by-user/${userId}`)
       .subscribe({
         next: (response) => {
-          this.sharedLinks = response;
+          try {
+            // Sort shared links by date with most recent on top
+            this.sharedLinks = response.sort((a, b) => {
+              const dateA = new Date(a.createdAt || a.updatedAt || 0);
+              const dateB = new Date(b.createdAt || b.updatedAt || 0);
+              return dateB.getTime() - dateA.getTime(); // Descending order (newest first)
+            });
+          } catch (error) {
+            console.warn('Sort failed, using original order:', error);
+            this.sharedLinks = response;
+          }
           this.loading = false;
           this.cdr.detectChanges();
         },
