@@ -1,6 +1,7 @@
 package controllers
 
 import (
+	"context"
 	"crypto/aes"
 	"crypto/cipher"
 	"encoding/base64"
@@ -15,6 +16,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
 
@@ -112,11 +114,37 @@ func (sc *ShareController) CreateShare(c *gin.Context) {
 // GetShareById retrieves a share by ID
 func (sc *ShareController) GetShareFilesById(c *gin.Context) {
 	idStr := c.Param("shareID")
-
 	share, err := sc.ShareRepo.GetShareById(c.Request.Context(), idStr)
 	if err != nil {
 		c.JSON(http.StatusNotFound, gin.H{"error": "Share not found"})
 		return
+	}
+
+	// Get optional query parameters for access validation
+	fingerprint := c.Query("fingerprint")
+	ip := c.Query("ip")
+
+	// If fingerprint is provided, validate access
+	if fingerprint != "" {
+		clientIP := ip
+		if clientIP == "" {
+			clientIP = c.ClientIP()
+		}
+
+		hasVisited, err := sc.ShareRepo.HasVisited(c.Request.Context(), idStr, clientIP, fingerprint)
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to validate access"})
+			return
+		}
+
+		if hasVisited {
+			c.JSON(http.StatusForbidden, gin.H{"error": "Access denied - link already visited"})
+			return
+		}
+		// Record the visit using the helper function with timer
+		sc.handleShareLinkAccess(c.Request.Context(), idStr, clientIP, fingerprint, hasVisited, func() {
+			log.Printf("Share access expired for shareId: %s", idStr)
+		})
 	}
 
 	files, err := sc.FileRepo.GetFilesByIds(c.Request.Context(), share.FileIDs)
@@ -482,4 +510,76 @@ func copyFile(src, dst string) error {
 
 	_, err = io.Copy(destFile, sourceFile)
 	return err
+}
+
+// handleShareLinkAccess handles share link access with timer and visitor tracking
+func (sc *ShareController) handleShareLinkAccess(ctx context.Context, shareId, clientIP, fingerprint string, hasVisited bool, onExpire func()) {
+	minutes := 1
+	idOfShareFile, err := primitive.ObjectIDFromHex(shareId)
+	if err != nil {
+		log.Printf("Invalid shareId: %s", shareId)
+		return
+	}
+
+	record, err := sc.ShareRepo.GetById(ctx, idOfShareFile)
+	if err == nil {
+		if len(record.ExpiryTimeInMin) > 0 {
+			if m, err := strconv.Atoi(record.ExpiryTimeInMin); err == nil {
+				minutes = m
+			}
+		}
+		// Also broadcast to the userId if present
+		if record.UserId != primitive.NilObjectID && sc.WSManager != nil {
+			ownerUserId := record.UserId.Hex()
+			sc.WSManager.BroadcastToUser(ownerUserId, socket.Message{
+				Name: "add-eye",
+				Data: map[string]interface{}{
+					"allowed":     true,
+					"fingerprint": fingerprint,
+					"shareId":     shareId,
+					"ip":          clientIP,
+					"hasVisited":  hasVisited,
+				},
+			})
+		}
+	}
+	startTimer(
+		record.Link+fmt.Sprint(minutes),
+		fingerprint,
+		shareId,
+		minutes,
+		func(socketID, fingerprint, shareId string) {
+			log.Printf("Timer expired for socketID: %s, fingerprint: %s, shareId: %s\n", socketID, fingerprint, shareId)
+			if sc.WSManager != nil {
+				sc.WSManager.BroadcastToShare(shareId, socket.Message{
+					Name: "share-link-expired",
+					Data: map[string]interface{}{
+						"fingerprint": fingerprint,
+						"shareId":     shareId,
+					},
+				})
+			}
+			err := sc.ShareRepo.AddVisit(ctx, shareId, clientIP, fingerprint)
+			if err != nil {
+				log.Printf("Failed to update visited array: %v", err)
+			}
+		},
+	)
+
+	log.Printf("minutes to expire: %d", minutes)
+
+	// Start timer in a goroutine
+	go func() {
+		time.Sleep(time.Duration(minutes) * time.Minute)
+		log.Printf("Timer expired for shareId: %s, fingerprint: %s\n", shareId, fingerprint)
+		onExpire()
+	}()
+}
+
+// startTimer starts a timer with the given parameters
+func startTimer(socketID string, fingerprint string, shareId string, minutes int, onDone func(string, string, string)) {
+	go func() {
+		time.Sleep(time.Duration(minutes) * time.Minute)
+		onDone(socketID, fingerprint, shareId)
+	}()
 }
