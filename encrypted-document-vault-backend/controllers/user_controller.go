@@ -120,14 +120,16 @@ func (uc *UserController) Login(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to generate token"})
 		return
 	}
+
+	// Set cookie for development (HTTP)
 	c.SetCookie(
 		"token",
 		token,
 		7*24*60*60, // 7 days
 		"/",
-		os.Getenv("FRONTEND_URL"),
-		true, // secure: true for HTTPS
-		true, // httpOnly
+		"",    // Empty domain for localhost
+		false, // secure: false for HTTP
+		true,  // httpOnly
 	)
 	c.JSON(http.StatusOK, *user)
 }
@@ -189,9 +191,9 @@ func (uc *UserController) Logout(c *gin.Context) {
 		"",
 		-1, // negative MaxAge = expire immediately
 		"/",
-		os.Getenv("FRONTEND_URL"),
-		true, // secure
-		true, // httpOnly
+		"",    // Empty domain for localhost
+		false, // secure: false for HTTP
+		true,  // httpOnly
 	)
 	c.JSON(http.StatusOK, gin.H{"message": "Logged out successfully"})
 }

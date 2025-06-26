@@ -55,12 +55,18 @@ export class Auth {
       'Content-Type': 'application/json'
     });
 
-    this.http.post(`${environment.apiBaseUrl}/user/login`, loginData, { headers, withCredentials: true })
+    this.http.post(`${environment.apiBaseUrl}/user/login`, loginData, { headers })
       .subscribe({
         next: (response: any) => {
           if (response.id) {
+            // Store authentication state locally to work around cookie issues
             this.cookiesService.setCookie('userId', response.id?.toString());
             this.cookiesService.setCookie('isLoggedIn', 'true');
+            
+            // Also store in localStorage as backup
+            localStorage.setItem('userId', response.id?.toString());
+            localStorage.setItem('isLoggedIn', 'true');
+            
             this.router.navigate(['/share-doc']);
           } else {
             this.errorMessage = 'Login failed: Invalid response from server';
