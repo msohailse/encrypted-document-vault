@@ -60,6 +60,16 @@ export class ViewDoc implements OnInit, OnDestroy {
             fingerprint,
             ip
           });
+          
+          // Add timeout to prevent infinite loading
+          setTimeout(() => {
+            if (this.loading) {
+              console.warn('Socket response timeout - setting loading to false');
+              this.error = 'Access verification timed out. Please try again.';
+              this.loading = false;
+              this.cdr.detectChanges();
+            }
+          }, 10000); // 10 second timeout
         });
       } else {
         this.error = 'No ID provided.';
@@ -304,6 +314,19 @@ export class ViewDoc implements OnInit, OnDestroy {
       } else {
         this.fetchShareData(this.shareId);
       }
+    } else {
+      // If conditions don't match, still set loading to false to prevent infinite loading
+      console.warn('Socket event received but conditions did not match:', {
+        receivedShareId: data.shareId,
+        currentShareId: this.shareId,
+        receivedFingerprint: data.fingerprint,
+        myFingerprint: myFingerprint,
+        receivedIP: data.ip,
+        myIP: myIP
+      });
+      this.error = 'Access verification failed.';
+      this.loading = false;
+      this.cdr.detectChanges();
     }
   }
 
