@@ -64,12 +64,19 @@ export class ViewDoc implements OnInit, OnDestroy {
           // Add timeout to prevent infinite loading
           setTimeout(() => {
             if (this.loading) {
-              console.warn('Socket response timeout - setting loading to false');
-              this.error = 'Access verification timed out. Please try again.';
+              console.warn('Socket response timeout - checking socket status...');
+              console.log('Socket connected:', this.socketService.isConnected());
+              
+              // Check if socket is actually connected
+              if (!this.socketService.isConnected()) {
+                this.error = 'Socket connection lost. Please refresh the page.';
+              } else {
+                this.error = 'Access verification timed out. Please try again.';
+              }
               this.loading = false;
               this.cdr.detectChanges();
             }
-          }, 10000); // 10 second timeout
+          }, 40000); // 40 second timeout
         });
       } else {
         this.error = 'No ID provided.';

@@ -1,9 +1,9 @@
-import { Component, OnInit, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { RouterOutlet, Router, RouterModule } from '@angular/router';
-import { SocketService } from '../socket-service';
+import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Router, RouterModule, RouterOutlet } from '@angular/router';
 import { CookiesService } from '../core/cookies.service';
-import { UserService, Visitor } from '../core/user.service';
+import { UserService } from '../core/user.service';
+import { SocketService } from '../socket-service';
 
 @Component({
   selector: 'app-root',

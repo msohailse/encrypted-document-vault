@@ -77,4 +77,8 @@ export class SocketService {
       this.socket = null;
     }
   }
+
+  isConnected(): boolean {
+    return this.socket?.readyState === WebSocket.OPEN;
+  }
 }
