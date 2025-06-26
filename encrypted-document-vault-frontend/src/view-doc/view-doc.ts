@@ -76,7 +76,7 @@ export class ViewDoc implements OnInit, OnDestroy {
               this.loading = false;
               this.cdr.detectChanges();
             }
-          }, 40000); // 40 second timeout
+          }, 50000); // 40 second timeout
         });
       } else {
         this.error = 'No ID provided.';

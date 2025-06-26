@@ -259,25 +259,26 @@ func SocketHandler(c *gin.Context) {
 			}
 
 		case "check-if-is-allowed-to-access":
+			var globalError error = nil
+			var accessData ShareLinkAccessData
+			var clientIP string
+
 			dataMap, ok := msg.Data.(map[string]interface{})
 			if !ok {
 				fmt.Print("what the fuck is going on")
 				continue
 			}
-			jsonBytes, _ := json.Marshal(dataMap)
-			var accessData ShareLinkAccessData
-			if err := json.Unmarshal(jsonBytes, &accessData); err == nil {
+			jsonBytes, err := json.Marshal(dataMap)
+			if err != nil {
+				globalError = err
+			} else if err := json.Unmarshal(jsonBytes, &accessData); err != nil {
+				globalError = err
+			} else {
 				ctx := c.Request.Context()
-				clientIP := c.ClientIP()
+				clientIP = c.ClientIP()
 				hasVisited, err := shareRepo.HasVisited(ctx, accessData.ShareId, clientIP, accessData.Fingerprint)
 				if err != nil {
-					SendEvent(conn, "is-allowed-to-access", map[string]interface{}{
-						"error":       err.Error(),
-						"allowed":     false,
-						"fingerprint": accessData.Fingerprint,
-						"shareId":     accessData.ShareId,
-						"ip":          clientIP,
-					})
+					globalError = err
 				} else {
 					allowed := !hasVisited
 					SendEvent(conn, "is-allowed-to-access", map[string]interface{}{
@@ -289,6 +290,16 @@ func SocketHandler(c *gin.Context) {
 					})
 				}
 			}
+			if globalError != nil {
+				SendEvent(conn, "is-allowed-to-access", map[string]interface{}{
+					"error":       globalError.Error(),
+					"allowed":     false,
+					"fingerprint": accessData.Fingerprint,
+					"shareId":     accessData.ShareId,
+					"ip":          clientIP,
+				})
+			}
+
 		case "leave-share":
 			dataMap, ok := msg.Data.(map[string]interface{})
 			if !ok {
