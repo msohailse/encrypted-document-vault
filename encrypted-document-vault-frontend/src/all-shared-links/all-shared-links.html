@@ -93,7 +93,7 @@
                     </td>
                     <td>
                       <div class="text-center">
-                        <div class="fw-bold text-primary">{{ getCurrentlyViewingCount(link._id) }}</div>
+                        <div class="fw-bold text-primary">{{ getCurrentlyViewingCount(link._id.toString() || '') }}</div>
                         <div class="small text-muted">viewing now</div>
                       </div>
                     </td>

@@ -185,7 +185,7 @@ export class AllSharedLinks implements OnInit, OnDestroy {
   handleRemovingEye(data: { shareId: string; fingerprint: string, ip: string }) {
     console.log('remove-eye event received:', data);
     if (this.currentlyViewing[data.shareId]) {
-      const index = this.currentlyViewing[data.shareId].findIndex(v => !(v.fingerprint === data.fingerprint && v.ip === data.ip));
+      const index = this.currentlyViewing[data.shareId].findIndex(v => v.fingerprint === data.fingerprint && v.ip === data.ip);
       if (index > -1) {
         this.currentlyViewing[data.shareId].splice(index, 1);
       }

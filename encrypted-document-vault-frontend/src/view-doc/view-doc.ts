@@ -138,9 +138,10 @@ export class ViewDoc implements OnInit, OnDestroy {
           this.cdr.detectChanges();
         },
         error: (err) => {
-          this.error = 'Document not found or link expired.';
+          this.error = err?.error?.error || 'Document not found or link expired.';
           this.loading = false;
           console.error(err);
+          this.cdr.detectChanges();
         },
       });
   }
@@ -188,7 +189,7 @@ export class ViewDoc implements OnInit, OnDestroy {
 
   onImageError(event: Event) {
     const target = event.target as HTMLImageElement;
-    target.src = 'assets/img/placeholder.png'; // fallback image
+    target.src = 'placeholder.jpg'; // fallback image
   }
 
   onPdfLoad(event: Event) {

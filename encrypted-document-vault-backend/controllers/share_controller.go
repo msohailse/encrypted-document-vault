@@ -5,6 +5,7 @@ import (
 	"crypto/cipher"
 	"encoding/base64"
 	"encoding/hex"
+	"fmt"
 	"image"
 	"image/draw"
 	"image/jpeg"
@@ -144,6 +145,8 @@ func (sc *ShareController) GetShareFilesById(c *gin.Context) {
 	}
 
 	var decryptedFiles []DecryptedFileResponse
+	var failedFiles []string
+
 	for _, file := range files {
 		decryptedPath := file.Path + ".decrypted.tmp"
 		watermarkedPath := decryptedPath + ".watermarked"
@@ -154,8 +157,8 @@ func (sc *ShareController) GetShareFilesById(c *gin.Context) {
 
 		if err := decryptFile(keyBytes, file.Path, decryptedPath); err != nil {
 			log.Printf("Decryption failed for file %s: %v", file.Name, err)
-			c.JSON(http.StatusInternalServerError, gin.H{"error": "Decryption failed for file " + file.Name})
-			return
+			failedFiles = append(failedFiles, file.Name)
+			continue // Skip this file and continue with others
 		}
 
 		ext := strings.ToLower(filepath.Ext(file.Name))
@@ -176,8 +179,8 @@ func (sc *ShareController) GetShareFilesById(c *gin.Context) {
 
 		if readErr != nil {
 			log.Printf("Read failed for file %s: %v", file.Name, readErr)
-			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to read file " + file.Name})
-			return
+			failedFiles = append(failedFiles, file.Name)
+			continue // Skip this file and continue with others
 		}
 
 		decryptedFiles = append(decryptedFiles, DecryptedFileResponse{
@@ -186,10 +189,17 @@ func (sc *ShareController) GetShareFilesById(c *gin.Context) {
 		})
 	}
 
-	c.JSON(http.StatusOK, gin.H{
+	response := gin.H{
 		"share":           share,
 		"decrypted_files": decryptedFiles,
-	})
+	}
+
+	if len(failedFiles) > 0 {
+		response["failed_files"] = failedFiles
+		response["message"] = fmt.Sprintf("Some files failed to decrypt: %v", failedFiles)
+	}
+
+	c.JSON(http.StatusOK, response)
 }
 
 // UpdateShare updates a share
