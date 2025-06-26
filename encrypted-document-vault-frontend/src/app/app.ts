@@ -3,7 +3,7 @@ import { CommonModule } from '@angular/common';
 import { RouterOutlet, Router, RouterModule } from '@angular/router';
 import { SocketService } from '../socket-service';
 import { CookiesService } from '../core/cookies.service';
-import { AllSharedLinks } from '../all-shared-links/all-shared-links';
+import { UserService, Visitor } from '../core/user.service';
 
 @Component({
   selector: 'app-root',
@@ -14,25 +14,15 @@ import { AllSharedLinks } from '../all-shared-links/all-shared-links';
 export class App implements OnInit, OnDestroy {
   protected title = 'encrypted-document-vault-frontend';
   
-  // Create an instance of AllSharedLinks component
-  private allSharedLinksInstance: AllSharedLinks;
-  
   private handleAddingEyeBound = this.handleAddingEye.bind(this);
   private handleRemovingEyeBound = this.handleRemovingEye.bind(this);
   
   constructor(
     private router: Router,
     private socketService: SocketService,
-    protected cookiesService: CookiesService
-  ) {
-    // Create instance of AllSharedLinks component
-    this.allSharedLinksInstance = new AllSharedLinks(
-      null as any, // HttpClient will be injected by Angular
-      this.cookiesService,
-      null as any, // ChangeDetectorRef will be injected by Angular
-      this.socketService
-    );
-  }
+    protected cookiesService: CookiesService,
+    private userService: UserService
+  ) {}
 
   ngOnInit() {
     // Check login status on component initialization
@@ -51,15 +41,15 @@ export class App implements OnInit, OnDestroy {
     this.socketService.socketEmitter.off('remove-eye', this.handleRemovingEyeBound);
   }
 
-  // Global handlers for eye tracking events - delegate to AllSharedLinks instance
+  // Global handlers for eye tracking events
   handleAddingEye(data: { allowed: boolean; fingerprint: string; shareId: string; ip: string; hasVisited: boolean }) {
     console.log('Global add-eye event received:', data);
-    this.allSharedLinksInstance.handleAddingEye(data);
+    this.userService.addVisitor(data);
   }
 
   handleRemovingEye(data: { shareId: string; fingerprint: string; ip: string }) {
-    console.log('Global remove-eye event received:', data); 
-    this.allSharedLinksInstance.handleRemovingEye(data);
+    console.log('Global remove-eye event received:', data);
+    this.userService.removeVisitor(data.shareId, data.fingerprint, data.ip);
   }
 
   isLoggedIn() {
