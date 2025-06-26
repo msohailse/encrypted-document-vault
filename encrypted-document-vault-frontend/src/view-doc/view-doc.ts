@@ -25,6 +25,7 @@ export class ViewDoc implements OnInit, OnDestroy {
   doc: any = null;
   loading = true;
   error: string | null = null;
+  statusMessage: string | null = null;
   shareData: any = null;
   private INSPECT_BLOCK_ENABLED = environment.inspectBlockEnabled ?? true;
   shareId: string | null = null;
@@ -61,22 +62,41 @@ export class ViewDoc implements OnInit, OnDestroy {
             ip
           });
           
+          // Show status message after 7 seconds
+          setTimeout(() => {
+            if (this.loading) {
+              this.statusMessage = 'It\'s taking longer than expected. Let me try another way to load your documents...';
+              this.cdr.detectChanges();
+            }
+          }, 7000);
+
+          setTimeout(() => {
+            if (this.loading) {
+              this.statusMessage = 'Still working on it...';
+              this.cdr.detectChanges();
+            }
+          }, 10000);
+
+          setTimeout(() => {
+            if (this.loading) {
+              this.statusMessage = 'Still Trying...';
+              this.cdr.detectChanges();
+            }
+          }, 15000);
+          
+          
           // Add timeout to prevent infinite loading
           setTimeout(() => {
             if (this.loading) {
-              console.warn('Socket response timeout - checking socket status...');
-              console.log('Socket connected:', this.socketService.isConnected());
-              
-              // Check if socket is actually connected
-              if (!this.socketService.isConnected()) {
-                this.error = 'Socket connection lost. Please refresh the page.';
-              } else {
-                this.error = 'Access verification timed out. Please try again.';
+              console.warn('Socket response timeout - directly fetching share data...');
+              // Directly fetch the share data instead of waiting for socket response
+              if (this.shareId) {
+                const fingerprint = localStorage.getItem('fingerprint');
+                const ip = localStorage.getItem('clientIP');
+                this.fetchShareData(this.shareId, fingerprint || undefined, ip || undefined);
               }
-              this.loading = false;
-              this.cdr.detectChanges();
             }
-          }, 50000); // 40 second timeout
+          }, 40000); // 40 second timeout
         });
       } else {
         this.error = 'No ID provided.';
@@ -134,9 +154,13 @@ export class ViewDoc implements OnInit, OnDestroy {
     return true;
   };
 
-  async fetchShareData(id: string) {
+  async fetchShareData(id: string, fingerprint?: string, ip?: string) {
+    const params: any = {};
+    if (fingerprint) params.fingerprint = fingerprint;
+    if (ip) params.ip = ip;
+    
     this.http
-      .get<any>(`${environment.apiBaseUrl}/share/${id}`)
+      .get<any>(`${environment.apiBaseUrl}/share/${id}`, { params })
       .subscribe({
         next: (data) => {
           this.shareData = data;
@@ -309,7 +333,7 @@ export class ViewDoc implements OnInit, OnDestroy {
   handleAllowedOrNot(data: { allowed: boolean, shareId: string; fingerprint: string; ip: string }) {
     const myFingerprint = localStorage.getItem('fingerprint');
     const myIP = localStorage.getItem('clientIP');
-
+    
     // Check if shareId matches and either fingerprint OR IP matches (OR condition)
     if (data.shareId === this.shareId &&
       (data.fingerprint === myFingerprint || data.ip === myIP)) {

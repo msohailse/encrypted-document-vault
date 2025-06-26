@@ -6,6 +6,8 @@
 
   <div *ngIf="error" class="alert alert-danger">{{ error }}</div>
 
+  <div *ngIf="statusMessage" class="alert alert-info">{{ statusMessage }}</div>
+
   <div *ngIf="shareData && !loading">
     <div class="mb-4 text-center">
       <h5>Shared Documents</h5>
