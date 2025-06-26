@@ -165,12 +165,14 @@ export class ViewDoc implements OnInit, OnDestroy {
         next: (data) => {
           this.shareData = data;
           this.loading = false;
+          this.statusMessage = null;
           this.sendFingerprintWithShareLink();
           this.cdr.detectChanges();
         },
         error: (err) => {
           this.error = err?.error?.error || 'Document not found or link expired.';
           this.loading = false;
+          this.statusMessage = null;
           console.error(err);
           this.cdr.detectChanges();
         },
@@ -342,6 +344,7 @@ export class ViewDoc implements OnInit, OnDestroy {
         this.shareData = null;
         this.error = 'This share link has expired.';
         this.loading = false;
+        this.statusMessage = null;
         this.cdr.detectChanges();
       } else {
         this.fetchShareData(this.shareId);
@@ -358,6 +361,7 @@ export class ViewDoc implements OnInit, OnDestroy {
       });
       this.error = 'Access verification failed.';
       this.loading = false;
+      this.statusMessage = null;
       this.cdr.detectChanges();
     }
   }
@@ -374,6 +378,7 @@ export class ViewDoc implements OnInit, OnDestroy {
       this.shareData = null;
       this.error = 'This share link has expired.';
       this.loading = false;
+      this.statusMessage = null;
       this.cdr.detectChanges();
     }
   }
@@ -386,6 +391,7 @@ export class ViewDoc implements OnInit, OnDestroy {
       this.shareData = null;
       this.error = data.message || 'This share link has been deleted.';
       this.loading = false;
+      this.statusMessage = null;
       this.cdr.detectChanges();
     }
   }
