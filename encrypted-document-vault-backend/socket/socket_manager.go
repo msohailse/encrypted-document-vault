@@ -330,21 +330,22 @@ func handleShareLinkAccess(conn *websocket.Conn, c *gin.Context, accessData Shar
 				minutes = m
 			}
 		}
+		// Also broadcast to the userId if present
+		if record.UserId != primitive.NilObjectID {
+			ownerUserId := record.UserId.Hex()
+			wsManager.BroadcastToUser(ownerUserId, Message{
+				Name: "add-eye",
+				Data: map[string]interface{}{
+					"allowed":     true,
+					"fingerprint": accessData.Fingerprint,
+					"shareId":     accessData.ShareId,
+					"ip":          clientIP,
+					"hasVisited":  hasVisited,
+				},
+			})
+		}
 	}
 
-	// Also broadcast to the userId if present
-	if accessData.UserId != nil && *accessData.UserId != "" {
-		wsManager.BroadcastToUser(*accessData.UserId, Message{
-			Name: "add-eye",
-			Data: map[string]interface{}{
-				"allowed":     true,
-				"fingerprint": accessData.Fingerprint,
-				"shareId":     accessData.ShareId,
-				"ip":          clientIP,
-				"hasVisited":  hasVisited,
-			},
-		})
-	}
 	fmt.Println("minutes to expire", minutes)
 	ctx := c.Request.Context()
 	shareLink := ""
